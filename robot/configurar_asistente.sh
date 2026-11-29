@@ -61,8 +61,11 @@ if not tok:
     print('⚠  No veo el token del bot. Corre:  hermes setup gateway   y elige Telegram.')
 PY
 
-echo "Dejando el asistente corriendo 24/7..."
-$HB gateway install || echo "⚠ No pude instalar el servicio. Míralo con: hermes gateway status"
+echo "Reiniciando el asistente para que tome la personalidad y las herramientas..."
+systemctl --user restart hermes-gateway 2>/dev/null \
+  || $HB gateway install \
+  || echo "⚠ No pude reiniciarlo. Míralo con: hermes gateway status"
+sleep 3
 echo
 echo "✅ Listo. Escríbele por Telegram al bot, por ejemplo:  ¿cuánto gané hoy?"
 echo "   Si no responde:  hermes gateway status"
