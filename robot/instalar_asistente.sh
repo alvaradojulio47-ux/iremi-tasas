@@ -27,7 +27,7 @@ mkdir -p $H/iremi-mcp
 for f in iremi_mcp.py SOUL.md configurar_asistente.sh; do curl -sfLo $H/iremi-mcp/$f $BASE/$f; done
 python3 -m venv $H/iremi-mcp/venv
 $H/iremi-mcp/venv/bin/pip install -q --upgrade pip >/dev/null
-$H/iremi-mcp/venv/bin/pip install -q mcp pyyaml
+$H/iremi-mcp/venv/bin/pip install -q 'mcp<2' pyyaml   # iremi_mcp.py usa la API 1.x (FastMCP); la 2.x la renombró
 echo "6/7 Usuario del asistente en Supabase (el que creaste en Authentication → Users)"
 read -p "   Correo del asistente: " BE
 read -s -p "   Contraseña del asistente (no se verá al escribir): " BP; echo
