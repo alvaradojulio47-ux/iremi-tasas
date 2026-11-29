@@ -17,6 +17,15 @@ CRED = os.environ.get('IREMI_BOT_ENV', os.path.expanduser('~/.iremi_bot.env'))
 CL = ZoneInfo('America/Santiago')
 MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
+# Al crearse, FastMCP busca un archivo .env en la carpeta actual. Si el programa se lanzó
+# desde una carpeta que el usuario hermes no puede mirar (por ejemplo /root), eso falla con
+# "Permission denied: '.env'". Nos paramos en la carpeta de este archivo para que no dependa
+# de dónde lo hayan lanzado.
+try:
+    os.chdir(os.path.dirname(os.path.abspath(__file__)))
+except Exception:
+    pass
+
 mcp = FastMCP('iremi')
 _tok = {'access': None, 'refresh': None, 'exp': 0}
 

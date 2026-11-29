@@ -35,6 +35,7 @@ printf 'IREMI_BOT_EMAIL=%s\nIREMI_BOT_PASSWORD=%s\n' "$BE" "$BP" > $H/.iremi_bot
 chmod 600 $H/.iremi_bot.env; chown -R hermes:hermes $H
 echo "7/7 Pruebas..."
 if sudo -u hermes cat /opt/iremi/.env >/dev/null 2>&1; then echo "   ⚠ el usuario hermes PUEDE leer las llaves: avísale a Claude"; else echo "   ✅ el asistente no puede leer las llaves del robot"; fi
+cd $H   # desde /root el usuario hermes no puede mirar la carpeta y la prueba falla
 sudo -u hermes -H $H/iremi-mcp/venv/bin/python - <<'PY'
 import sys; sys.path.insert(0, '/home/hermes/iremi-mcp'); import iremi_mcp as M, json
 try:
