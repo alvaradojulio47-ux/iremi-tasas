@@ -62,7 +62,8 @@ if not tok:
 PY
 
 echo "Reiniciando el asistente para que tome la personalidad y las herramientas..."
-systemctl --user restart hermes-gateway 2>/dev/null \
+# XDG_RUNTIME_DIR: al entrar con 'su -' systemd no sabe a qué sesión hablarle
+XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)} systemctl --user restart hermes-gateway 2>/dev/null \
   || $HB gateway install \
   || echo "⚠ No pude reiniciarlo. Míralo con: hermes gateway status"
 sleep 3
