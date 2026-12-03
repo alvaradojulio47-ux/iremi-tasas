@@ -95,7 +95,16 @@ cantidad: mostraba −$6.135.957 cuando el real era −$2.715.927. Se borraron e
 03-dic-2026. Si un número parece absurdamente malo, **revisar `caja_ajustes` antes de
 investigar la operación.**
 
-**4.5 Un informe escrito ayer ya no describe hoy.**
+**4.5 Un día sin tasa guardada deja sus ventas en cero.**
+Si no se guardó la tasa de un día, las ventas de ese día quedan con
+`metodo_clp = 'sin_tasa'` y sin valor en pesos. El libro cuenta de menos y el cuadre
+lo muestra como un **sobrante** del banco que no existe. Caso real: el lunes
+16-nov-2026, 10 ventas y $538.674 sin registrar, que explicaban casi exactamente el
+"sobrante" de $545.307. Revisar con `v_dias_sin_tasa`; corregir con
+`completar_ventas_sin_tasa()` (etapa 21). Ojo con la hora: una venta de las 00:22 UTC
+del día 17 es del día 16 en Chile.
+
+**4.6 Un informe escrito ayer ya no describe hoy.**
 Los datos se cargan y clasifican todos los días. Un documento con cifras tiene fecha
 de vencimiento corta. Al citar un informe previo, decir de cuándo es y, si importa,
 volver a consultar.
@@ -110,9 +119,12 @@ volver a consultar.
 - **Base:** Supabase, plan gratuito. La CPU es compartida y se satura: por eso las
   vistas pesadas se precalculan (etapas 19 y 20). Si una consulta tarda, no está
   rota, está lenta.
-- **Noviembre 2026, estado al cierre:** banco contra libro entendido (sobrante de
-  $545.307, más la compra del 30/11 que se paga en diciembre). Capital: −$2.715.927
-  pendiente de explicar, principalmente por el lado del USDT.
+- **Noviembre 2026, estado al cierre (03-dic):** banco contra libro **cerrado**:
+  `dif_ventas` quedó en +$6.633 tras valorizar las 10 ventas del 16/11, y
+  `dif_compras` en −$1.000.000, que es la compra del 30/11 que el banco paga en
+  diciembre. Capital (`estado_caja`): alrededor de −$3.254.600, y lo que queda ahí es
+  emparejar 26 depósitos sin cambio (~$2,98 M) con los cambios sin depósito. El USDT
+  del mes cuadra exacto ($0).
 - **Hueco histórico de USDT:** −194,44 USDT investigado contra los exports oficiales
   de Binance sin hallar causa operativa. Decisión de Julio: asumirlo como ajuste de
   apertura. Pendiente de registrar.
