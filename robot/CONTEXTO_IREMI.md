@@ -110,7 +110,32 @@ el cuadre comparaba cada depósito contra el valor completo del cambio y reporta
 diferencia que no existía (−$455.000 en noviembre). Al revisar una línea de "depósitos
 unidos que valen más o menos", sumar primero todos los depósitos del mismo cambio.
 
-**4.7 Un informe escrito ayer ya no describe hoy.**
+**4.7 Hay revendedores, y eso cambia cómo se lee un depósito.**
+BARRIOS FALCON MARIA JOSE no es una clienta: es una **revendedora**. Entre
+septiembre y noviembre de 2026 pagó unos 45 cambios, cada uno a un **nick de
+Binance distinto** (Orn, Ede, TUC, XSS, MAN, Ray, BET, Jho, ZAI, Gjs, Mus, Qfs,
+Cli, Jes, Pep, Hii, zoe…). CHIRINOS RODRIGUEZ y VELIZ RAMOS son lo mismo, más
+chicos. Dos consecuencias:
+- **Para emparejar:** su patrón es rígido — un depósito = un cambio, el mismo día
+  o al siguiente, y depositan ~5% más de lo que vale en bolívares. Un depósito
+  suyo que no calce con un cambio de ese día **no** es un anticipo ni un lote
+  acumulado; es una anomalía y hay que preguntarle a ella.
+- **Para el negocio:** es el canal de captación más grande que tiene Julio y no
+  aparece en ningún reporte, porque cada cambio se registra con el nick del
+  cliente final. Vale la pena medirlo si lo pregunta.
+
+**4.8 Cuando hay demasiadas combinaciones posibles, no se elige: se pregunta.**
+El 03-dic-2026 quedaron 4 depósitos sin cambio ($472.760): BARRIOS $414.000
+(04/11) y $10.000 (17/11), CHIRINOS $10.000 (16/11), VELIZ $38.760 (27/11).
+Se verificó que la plata entró y no se devolvió, que no existe orden de Binance
+que les corresponda en ningún estado, y que no son el pedazo faltante de otro
+cambio. Al buscar combinaciones de cambios de octubre para los $414.000
+aparecieron **37 candidatas dentro del 2%, dos de ellas empatadas en 0,02%**.
+Elegir una habría metido un dato falso en la base. **Regla: si hay más de una
+combinación plausible, se deja abierto y se le pregunta al cliente.** Un dato
+inventado es peor que un pendiente.
+
+**4.9 Un informe escrito ayer ya no describe hoy.**
 Los datos se cargan y clasifican todos los días. Un documento con cifras tiene fecha
 de vencimiento corta. Al citar un informe previo, decir de cuándo es y, si importa,
 volver a consultar.
@@ -128,9 +153,13 @@ volver a consultar.
 - **Noviembre 2026, estado al cierre (03-dic):** banco contra libro **cerrado**:
   `dif_ventas` quedó en +$6.633 tras valorizar las 10 ventas del 16/11, y
   `dif_compras` en −$1.000.000, que es la compra del 30/11 que el banco paga en
-  diciembre. Capital (`estado_caja`): alrededor de −$3.254.600, y lo que queda ahí es
-  emparejar 26 depósitos sin cambio (~$2,98 M) con los cambios sin depósito. El USDT
-  del mes cuadra exacto ($0).
+  diciembre. Capital (`estado_caja`): se fue corrigiendo durante el 03-dic uniendo
+  depósitos con cambios (etapa 22 + uniones manuales). Lo que queda sin resolver son
+  **4 depósitos por $472.760** descritos en 4.8, a la espera de que Julio le pregunte
+  a BARRIOS y a CHIRINOS. El USDT del mes cuadra exacto ($0).
+- **Pendiente conocido:** falta cargar la cartola de diciembre. Cuando se cargue, la
+  línea `dif_compras` de −$1.000.000 se cierra, pero el total **va a empeorar en ese
+  millón** mientras tanto no es un problema nuevo (ver 4.2).
 - **Hueco histórico de USDT:** −194,44 USDT investigado contra los exports oficiales
   de Binance sin hallar causa operativa. Decisión de Julio: asumirlo como ajuste de
   apertura. Pendiente de registrar.
