@@ -150,7 +150,23 @@ Volumen real: **4 envíos a terceros en 4 meses** (Lilibirardi17 −391,02;
 User-45d11 −200; TheMen404 −190; arguellomilagros −15). Es poco. Arreglar el
 amarre del depósito sería una etapa 23 y está pendiente de decisión.
 
-**4.9 Un informe escrito ayer ya no describe hoy.**
+**4.9 Unir un depósito puede EMPEORAR el cuadre, y eso suele ser correcto.**
+Al unir un depósito con su cambio, la app escribe en `clp_manual` el monto real
+depositado y reemplaza el valor que el robot había estimado con la tasa del día.
+Si el cliente pagó más que la tasa publicada, el cuadre sube — porque antes el
+sistema contaba el cambio barato y acreditaba el depósito completo, y esa
+diferencia la sumaba a favor sin saber que era el mismo dinero.
+
+Caso real del 03-dic-2026: al unir el depósito 4411 de VELIZ ($38.760, 27/11)
+con la venta de Pag*** de 32 USD (estimada en $35.437), el total pasó de
+−$747.436 a −$750.759. **No se perdió nada: esos $3.323 se mudaron del cuadre a
+la utilidad**, porque a ese cliente se le cobró 1.211 por dólar en vez de 1.107.
+Antes del cruce el número estaba endulzado; después es el verdadero.
+
+**Al explicarle esto a Julio, decirlo en ese orden:** primero que no falta plata,
+después el número. Un cuadre que sube siempre es lo primero que va a preguntar.
+
+**4.10 Un informe escrito ayer ya no describe hoy.**
 Los datos se cargan y clasifican todos los días. Un documento con cifras tiene fecha
 de vencimiento corta. Al citar un informe previo, decir de cuándo es y, si importa,
 volver a consultar.
