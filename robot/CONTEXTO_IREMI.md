@@ -104,7 +104,13 @@ lo muestra como un **sobrante** del banco que no existe. Caso real: el lunes
 `completar_ventas_sin_tasa()` (etapa 21). Ojo con la hora: una venta de las 00:22 UTC
 del día 17 es del día 16 en Chile.
 
-**4.6 Un informe escrito ayer ya no describe hoy.**
+**4.6 Un cambio puede estar pagado con varios depósitos.**
+Pasa seguido: un cambio de $235.000 pagado con $25.000 + $210.000. Hasta la etapa 22
+el cuadre comparaba cada depósito contra el valor completo del cambio y reportaba una
+diferencia que no existía (−$455.000 en noviembre). Al revisar una línea de "depósitos
+unidos que valen más o menos", sumar primero todos los depósitos del mismo cambio.
+
+**4.7 Un informe escrito ayer ya no describe hoy.**
 Los datos se cargan y clasifican todos los días. Un documento con cifras tiene fecha
 de vencimiento corta. Al citar un informe previo, decir de cuándo es y, si importa,
 volver a consultar.
