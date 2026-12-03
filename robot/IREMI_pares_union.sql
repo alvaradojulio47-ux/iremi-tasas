@@ -1,24 +1,23 @@
 -- ===== IREMI · Pares seguros para unir depósito con cambio =====
 --
--- NO ESCRIBE NADA. Solo propone.
+-- NO ESCRIBE NADA. Solo propone. La última columna trae el comando listo.
 --
--- Busca cambios que quedaron sin depósito y depósitos que quedaron sin cambio, y
--- propone los pares donde no hay ninguna duda posible:
---   · el depósito llegó entre el día anterior y dos días después del cambio,
---   · el monto calza dentro de $1.000,
---   · ese cambio tiene UN solo depósito candidato, y ese depósito UN solo cambio.
+-- Propone unir un cambio con un depósito solo cuando no hay duda posible:
 --
--- Los casos con varios candidatos quedan fuera a propósito: cuando cuatro cambios
--- idénticos compiten por dos depósitos iguales, ningún cálculo puede decidir. Esos
--- se hacen a mano en la app con el botón 🔗 Unir.
+--   1. El depósito llegó entre 2 días antes y 3 días después del cambio.
+--   2. La TASA QUE RESULTA (monto en moneda extranjera ÷ lo depositado) queda a
+--      menos de 3% de la tasa que publicaste ese día.
+--   3. Ese cambio tiene UN solo depósito que cumple, y ese depósito UN solo cambio.
 --
--- La última columna trae el comando listo para ejecutar ese par.
+-- El punto 2 es el importante y reemplaza al criterio de "monto parecido", que se
+-- equivocaba: un cambio con monto puesto a mano puede calzar exacto con un depósito
+-- y aun así ser de otro cliente. La tasa no miente — si al unirlos el dólar o el
+-- bolívar quedan lejos de lo que cotizaste, ese par está mal.
 --
--- Después de unir algunos, volver a correr esta consulta: al salir los unidos del
--- medio, otros cambios quedan con un solo candidato y aparecen recién ahora.
--- Se repite hasta que no devuelva filas.
+-- Cuando deja de devolver filas, lo que queda tiene más de un candidato y se decide
+-- a mano en la app: Banco → Revisión → Órdenes sin depósito → 🔗 Unir.
 --
--- Para otro mes, cambiar las cuatro fechas de abajo.
+-- Para otro mes, cambiar las cuatro fechas.
 
 with enlazadas as (
   select distinct unnest(regexp_split_to_array(orden_binance, '\s*[,;]\s*')) as ord
@@ -32,7 +31,7 @@ cambios as (
     from v_ordenes o
    where o.tipo = 'SELL'
      and o.estado = 'COMPLETED'
-     and o.clp_final is not null
+     and o.monto_fiat is not null
      and o.creado >= '2026-10-31'
      and o.creado <  '2026-12-01'
      and not exists (select 1 from enlazadas e where e.ord = o.order_number)
@@ -43,16 +42,20 @@ depos as (
    where b.orden_binance is null
      and b.abono > 0
      and b.categoria in ('cambio', 'cambio_sin_orden', 'por_revisar')
-     and b.fecha between '2026-10-30' and '2026-12-02'
+     and b.fecha between '2026-10-29' and '2026-12-03'
 ),
 pares as (
   select c.order_number, c.dia, c.contraparte, c.fiat, c.monto_fiat, c.clp_final,
-         d.id as banco_id, d.descripcion, d.abono,
-         d.abono - c.clp_final as dif
+         d.id as banco_id, d.fecha as dia_dep, d.descripcion, d.abono,
+         c.monto_fiat / d.abono                      as tasa_real,
+         t.valor                                     as tasa_publicada,
+         abs((c.monto_fiat / d.abono) / t.valor - 1) as desvio
     from cambios c
+    cross join lateral tasa_para(c.fiat, c.dia) t
     join depos d
-      on d.fecha between c.dia - 1 and c.dia + 2
-     and abs(d.abono - c.clp_final) <= 1000
+      on d.fecha between c.dia - 2 and c.dia + 3
+   where t.valor > 0
+     and abs((c.monto_fiat / d.abono) / t.valor - 1) <= 0.03
 ),
 seguros as (
   select p.*
@@ -65,11 +68,12 @@ select dia,
        fiat,
        monto_fiat,
        clp_final                                  as esperado,
-       left(descripcion, 26)                      as quien,
+       left(descripcion, 24)                      as quien,
        abono,
-       dif,
-       round(monto_fiat / nullif(abono, 0), 4)    as tasa_real,
+       round(tasa_real, 5)                        as tasa_real,
+       round(tasa_publicada, 5)                   as tasa_pub,
+       round(100 * desvio, 1)                     as desvio_pct,
        format('select vincular_deposito(p_banco_id := %s, p_ordenes := array[%L]);',
               banco_id, order_number)             as ejecutar
   from seguros
- order by dia;
+ order by desvio;
