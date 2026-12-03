@@ -124,16 +124,31 @@ chicos. Dos consecuencias:
   aparece en ningún reporte, porque cada cambio se registra con el nick del
   cliente final. Vale la pena medirlo si lo pregunta.
 
-**4.8 Cuando hay demasiadas combinaciones posibles, no se elige: se pregunta.**
-El 03-dic-2026 quedaron 4 depósitos sin cambio ($472.760): BARRIOS $414.000
-(04/11) y $10.000 (17/11), CHIRINOS $10.000 (16/11), VELIZ $38.760 (27/11).
-Se verificó que la plata entró y no se devolvió, que no existe orden de Binance
-que les corresponda en ningún estado, y que no son el pedazo faltante de otro
-cambio. Al buscar combinaciones de cambios de octubre para los $414.000
-aparecieron **37 candidatas dentro del 2%, dos de ellas empatadas en 0,02%**.
-Elegir una habría metido un dato falso en la base. **Regla: si hay más de una
-combinación plausible, se deja abierto y se le pregunta al cliente.** Un dato
-inventado es peor que un pendiente.
+**4.8 Hay ventas que se pagan por Binance Pay, y el sistema solo ve la mitad.**
+Además de las órdenes P2P, a veces se le envía el USDT al cliente **directo desde
+la cuenta Spot** por transferencia interna de Binance (Binance Pay). Eso **no
+genera orden**, así que no existe en `robot_ordenes` y nunca va a existir.
+
+Cómo lo maneja el sistema hoy:
+- La tabla **`robot_pay`** guarda esos movimientos, con `clasificacion` y
+  `clasificacion_manual` (`traspaso_interno`, `tercero_revisar`, `cambio`…).
+- `estado_caja` suma **todo lo que no sea `traspaso_interno`** en el campo
+  `binance_pay`. Da igual cómo esté clasificado lo demás.
+- **Por lo tanto el lado del USDT ya está cubierto y cuadra.**
+- Lo que **no** existe es forma de amarrar el depósito en pesos que paga esa
+  venta. Ese depósito va a aparecer como "depósito sin cambio" para siempre.
+
+**Trampa, y cuesta caro:** NUNCA registrar una venta por Pay como orden en
+`robot_ordenes`. El 03-dic-2026 se hizo eso con la venta de 391,02 USDT a
+Lilibirardi17 (03/11, pagada con el depósito 4247 de BARRIOS por $414.000) y el
+USDT quedó **contado dos veces** — `usdt.diferencia` saltó de 0 a 391,02 y el
+cuadre mejoró $405.754 de mentira. Se revirtió el mismo día. Si aparece un
+depósito sin cambio y el USDT salió por Pay, **la explicación es esta y no hay
+nada que arreglar en los datos.**
+
+Volumen real: **4 envíos a terceros en 4 meses** (Lilibirardi17 −391,02;
+User-45d11 −200; TheMen404 −190; arguellomilagros −15). Es poco. Arreglar el
+amarre del depósito sería una etapa 23 y está pendiente de decisión.
 
 **4.9 Un informe escrito ayer ya no describe hoy.**
 Los datos se cargan y clasifican todos los días. Un documento con cifras tiene fecha
@@ -144,22 +159,38 @@ volver a consultar.
 
 ## 5. Estado del sistema (03-dic-2026)
 
-- **App:** `IREMI_Mobile.html` v8.8, en GitHub Pages. Repo `alvaradojulio47-ux/iremi-tasas`.
+- **App:** `IREMI_Mobile.html` v8.9, en GitHub Pages. Repo `alvaradojulio47-ux/iremi-tasas`.
 - **Robot:** servidor en Santiago, corre cada 30 minutos, copia Binance → Supabase.
   Mensaje de tasas automático a las 08:30 y 15:30 por Telegram.
+- **Son DOS cuentas de Binance, y las dos están cubiertas.** `JULIO` (la de Julio)
+  e `IREMI` (la que maneja Paula). El robot lee las dos: hay columna `cuenta` en
+  `robot_ordenes`, `robot_saldos` y `robot_pay`, y `estado_caja` suma los saldos
+  de ambas. Desde septiembre: JULIO 533 órdenes / $43,2 M vendidos; IREMI 263
+  órdenes / $11,9 M. **Las dos cobran en la misma cuenta bancaria.**
+- **Entre las dos cuentas se mueve capital, no ventas.** Desde agosto salieron
+  14.840 USDT de JULIO a IREMI y volvieron 2.128: **neto 12.712 USDT**. Son
+  traspasos (`clasificacion = 'traspaso_interno'` en `robot_pay`) y se anulan
+  solos porque el cálculo suma las dos cuentas. No son plata perdida ni ventas.
 - **Base:** Supabase, plan gratuito. La CPU es compartida y se satura: por eso las
   vistas pesadas se precalculan (etapas 19 y 20). Si una consulta tarda, no está
   rota, está lenta.
-- **Noviembre 2026, estado al cierre (03-dic):** banco contra libro **cerrado**:
-  `dif_ventas` quedó en +$6.633 tras valorizar las 10 ventas del 16/11, y
-  `dif_compras` en −$1.000.000, que es la compra del 30/11 que el banco paga en
-  diciembre. Capital (`estado_caja`): se fue corrigiendo durante el 03-dic uniendo
-  depósitos con cambios (etapa 22 + uniones manuales). Lo que queda sin resolver son
-  **4 depósitos por $472.760** descritos en 4.8, a la espera de que Julio le pregunte
-  a BARRIOS y a CHIRINOS. El USDT del mes cuadra exacto ($0).
+- **Noviembre 2026, cómo quedó al cierre del 03-dic** (`total_dif` = −$747.436,
+  desde −$6.135.957 al empezar el día):
+
+  | Pieza | Estado |
+  |---|---|
+  | USDT | **cuadra exacto** (`usdt.diferencia` = 0) |
+  | Compras | −$1.000.000: la compra del 30/11 que el banco paga en diciembre (ver 4.2) |
+  | Clientes | **28 ventas sin depósito, $1.788.116** ← es lo único grande que queda |
+  | Depósitos sin cambio | $452.760 en 4 casos, todos identificados con nombre y fecha |
+
+- **Los 4 depósitos sin cambio, uno por uno:** BARRIOS $414.000 (04/11) es el pago
+  de la venta por Pay de 4.8, y **no tiene arreglo en los datos**. BARRIOS $10.000
+  (17/11), CHIRINOS $10.000 (16/11) y VELIZ $38.760 (27/11, ya marcado
+  `cambio_sin_orden`) quedaron pendientes de preguntarle a cada cliente.
 - **Pendiente conocido:** falta cargar la cartola de diciembre. Cuando se cargue, la
-  línea `dif_compras` de −$1.000.000 se cierra, pero el total **va a empeorar en ese
-  millón** mientras tanto no es un problema nuevo (ver 4.2).
+  línea `dif_compras` de −$1.000.000 se cierra; mientras tanto no es un problema
+  nuevo (ver 4.2).
 - **Hueco histórico de USDT:** −194,44 USDT investigado contra los exports oficiales
   de Binance sin hallar causa operativa. Decisión de Julio: asumirlo como ajuste de
   apertura. Pendiente de registrar.
