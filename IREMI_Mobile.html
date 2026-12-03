@@ -18,6 +18,8 @@
   --white:#fff;--tx:#fff;--silver:#c8d6e5;--mute:#6b85a8;--mute2:#4a6080;
   --card:#0d1f3c;--modal:#111d30;--hover:#0f1f3a;--line:#1e3256;--line2:#16294a;--bord:#2a4070;--bord2:#1e3a6a;--glow:#123061;
   --green:#4ade80;--green2:#86efac;--red:#ef4444;--red2:#f87171;--orange:#f97316;--amber:#fbbf24;--sky:#60a5fa;
+  /* v9.2 · escala para cuando SOBRA plata: verde cada vez más intenso */
+  --sob1:#86efac;--sob2:#4ade80;--sob3:#22c55e;
   --ok-bg:#052e0a;--err-bg:#2e0505;--warn-bg:#1a1000;--zebra:rgba(13,31,60,.5);color-scheme:dark;
 }
 html[data-theme="light"]{
@@ -26,6 +28,8 @@ html[data-theme="light"]{
   --white:#0f1b2d;--tx:#0f1b2d;--silver:#3d4c61;--mute:#5d6e85;--mute2:#7a889c;
   --card:#ffffff;--modal:#ffffff;--hover:#f3f6fb;--line:#dde4ee;--line2:#e8edf4;--bord:#bfcadb;--bord2:#cfd9e8;--glow:#dbe6f7;
   --green:#15803d;--green2:#166534;--red:#dc2626;--red2:#dc2626;--orange:#ea580c;--amber:#b45309;--sky:#1d4ed8;
+  /* v9.2 · en tema claro el verde se va oscureciendo a medida que sobra más */
+  --sob1:#16a34a;--sob2:#15803d;--sob3:#14532d;
   --ok-bg:#dcfce7;--err-bg:#fee2e2;--warn-bg:#fef3c7;--zebra:#f3f6fb;color-scheme:light;
 }
 /* el flyer que se comparte se ve igual en los dos temas */
@@ -2691,12 +2695,13 @@ function refrescarDiario(forzar){
 }
 const fechaCorta=d=>d?d.slice(8)+'/'+d.slice(5,7):'—';
 const conSigno=v=>v==null?'—':(v<0?'−'+$clp(-v):(v>0?'+':'')+$clp(v));
-// v9.1 · el rojo es solo para la plata que FALTA. Un sobrante nunca es rojo:
-// no perdiste nada, hay algo sin explicar. Verde solo cuando de verdad cuadra.
+// v9.2 · el rojo es solo para la plata que FALTA. Si SOBRA, siempre verde, y
+// más intenso mientras más sobra: no perdiste nada, hay algo sin explicar.
 const colorFalta=v=>v==null?'var(--mute)'
-  :(Math.abs(v)<50000?'var(--green)'
-  :(v>0?'var(--amber)'
-  :(Math.abs(v)<300000?'var(--amber)':'var(--red2)')));
+  :(Math.abs(v)<50000   ? 'var(--green)'
+  : v>0                 ? (v<300000?'var(--sob1)':(v<1000000?'var(--sob2)':'var(--sob3)'))
+  : Math.abs(v)<300000  ? 'var(--amber)'
+                        : 'var(--red2)');
 // v8.5 · convierte el error técnico en algo que se entienda de un vistazo
 function motivoErr(e){
   const m=(e&&e.message||'')+'';
