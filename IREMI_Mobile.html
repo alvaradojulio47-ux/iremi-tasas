@@ -1072,9 +1072,15 @@ document.addEventListener('DOMContentLoaded',aplicarTema);
 <!-- v6.6: ajuste de caja -->
 <div class="modal" id="modal_aj">
   <div class="mbox"><div class="mtit">✍️ Registrar un ajuste de caja <button type="button" class="mcl" onclick="closeModal('modal_aj')">✕</button></div>
-    <div style="font-size:12px;color:var(--silver);margin-bottom:8px">Una diferencia que decides asumir y dejar escrita (como el "ajuste de Binance por transferencia" del Excel). Negativo = falta asumida, positivo = sobra asumida. Queda con tu nombre y fecha, y el cuadre la descuenta.</div>
+    <div style="font-size:12px;color:var(--silver);margin-bottom:8px">Una diferencia que decides asumir y dejar escrita (como el "ajuste de Binance por transferencia" del Excel). Elige si esa plata <b>falta</b> o <b>sobra</b> y escribe el monto en positivo. Queda con tu nombre y fecha.</div>
     <label style="font-size:11px">Fecha</label><input id="aj_fecha" type="date" style="width:100%;margin-bottom:6px">
-    <label style="font-size:11px">Monto (CLP, con signo)</label><input id="aj_monto" type="number" step="1" style="width:100%;margin-bottom:6px">
+    <label style="font-size:11px">¿Qué pasó con esa plata?</label>
+    <div style="display:flex;gap:6px;margin-bottom:6px">
+      <button type="button" id="aj_t_falta" class="btn b-gray" style="flex:1;padding:8px;font-size:12px" onclick="tipoAjuste('falta')">Falta esta plata</button>
+      <button type="button" id="aj_t_sobra" class="btn b-gray" style="flex:1;padding:8px;font-size:12px" onclick="tipoAjuste('sobra')">Sobra esta plata</button>
+    </div>
+    <label style="font-size:11px">Monto (CLP, siempre en positivo)</label><input id="aj_monto" type="number" step="1" min="0" oninput="previewAjuste()" style="width:100%;margin-bottom:6px">
+    <div id="aj_prev" style="font-size:12px;color:var(--silver);margin-bottom:6px"></div>
     <label style="font-size:11px">Motivo</label><input id="aj_motivo" type="text" placeholder="Ej: ajuste Binance por transferencia, redondeos de tasa, cambio pagado en efectivo…" style="width:100%;margin-bottom:10px">
     <button type="button" class="btn b-green" style="width:100%" onclick="guardarAjuste()">Guardar ajuste</button>
   </div>
@@ -2883,9 +2889,28 @@ async function estadoCaja(desde,hasta,boxId){
       tot('Es (banco '+$clp(K.banco_final)+' + USDT '+$clp(K.usdt_final_clp)+')',$clp(K.final),cl(gap));
   }catch(e){ box.innerHTML='<span style="color:var(--red2)">✗ '+esc(e.message)+(/estado_caja/.test(e.message)?' · Falta correr IREMI_etapa8.sql en Supabase':'')+'</span>'; }
 }
-function nuevoAjuste(fecha,monto){ document.getElementById('aj_fecha').value=fecha; document.getElementById('aj_monto').value=Math.round(monto||0); document.getElementById('aj_motivo').value=''; openModal('modal_aj'); }
+// v8.8 · el ajuste se pide en palabras y se muestra cómo queda el cuadre antes de guardar
+let _ajTipo='falta', _ajDif=0;
+function tipoAjuste(t){ _ajTipo=t;
+  const f=document.getElementById('aj_t_falta'), s=document.getElementById('aj_t_sobra');
+  if(f&&s){ f.className='btn '+(t==='falta'?'b-green':'b-gray'); s.className='btn '+(t==='sobra'?'b-green':'b-gray'); }
+  previewAjuste(); }
+function previewAjuste(){ const el=document.getElementById('aj_prev'); if(!el) return;
+  const m=Math.abs(+document.getElementById('aj_monto').value||0);
+  if(!m){ el.textContent=''; return; }
+  const queda=_ajDif-(_ajTipo==='falta'?-m:m);
+  el.innerHTML='Hoy el cuadre dice <b>'+conSigno(_ajDif)+'</b>. Con este ajuste quedaría en '
+    +'<b style="color:'+colorFalta(queda)+'">'+conSigno(queda)+'</b>'+(Math.abs(queda)<50000?' ✓':''); }
+function nuevoAjuste(fecha,monto){ _ajDif=+monto||0;
+  document.getElementById('aj_fecha').value=fecha;
+  document.getElementById('aj_monto').value=Math.abs(Math.round(monto||0));
+  document.getElementById('aj_motivo').value='';
+  tipoAjuste(_ajDif<0?'falta':'sobra');
+  openModal('modal_aj'); }
 async function guardarAjuste(){ limpiarCache();
-  const f=document.getElementById('aj_fecha').value, m=+document.getElementById('aj_monto').value, mo=document.getElementById('aj_motivo').value.trim();
+  const f=document.getElementById('aj_fecha').value, mo=document.getElementById('aj_motivo').value.trim();
+  // v8.8 · el signo lo pone el botón elegido, no el usuario
+  const m=(_ajTipo==='falta'?-1:1)*Math.abs(+document.getElementById('aj_monto').value||0);
   if(!f||!m||!mo){ toast('Falta la fecha, el monto o el motivo'); return; }
   try{ await sbPost('caja_ajustes','POST',[{fecha:f,monto_clp:m,motivo:mo}],'return=minimal'); closeModal('modal_aj'); toast('✍️ Ajuste guardado'); if(document.getElementById('pg_dia').classList.contains('on')) pintarDia(); cargarInicioDia(); }
   catch(e){ toast('✗ '+e.message+(/caja_ajustes/.test(e.message)?' · Falta correr IREMI_etapa11.sql':'')); }
