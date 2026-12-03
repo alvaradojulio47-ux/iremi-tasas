@@ -2691,7 +2691,12 @@ function refrescarDiario(forzar){
 }
 const fechaCorta=d=>d?d.slice(8)+'/'+d.slice(5,7):'—';
 const conSigno=v=>v==null?'—':(v<0?'−'+$clp(-v):(v>0?'+':'')+$clp(v));
-const colorFalta=v=>v==null?'var(--mute)':(Math.abs(v)<50000?'var(--green)':(Math.abs(v)<300000?'var(--amber)':'var(--red2)'));
+// v9.1 · el rojo es solo para la plata que FALTA. Un sobrante nunca es rojo:
+// no perdiste nada, hay algo sin explicar. Verde solo cuando de verdad cuadra.
+const colorFalta=v=>v==null?'var(--mute)'
+  :(Math.abs(v)<50000?'var(--green)'
+  :(v>0?'var(--amber)'
+  :(Math.abs(v)<300000?'var(--amber)':'var(--red2)')));
 // v8.5 · convierte el error técnico en algo que se entienda de un vistazo
 function motivoErr(e){
   const m=(e&&e.message||'')+'';
@@ -2733,9 +2738,10 @@ async function cargarInicioDia(){
          else { // v8.7 · un número provisional no se pinta como alerta
            const cuadra=Math.abs(gp)<50000, prov=!!(E&&E.parcial);
            kf.textContent=conSigno(+gp);
+           // v9.1 · un sobrante grande ya no se pinta verde aquí: lo decide
+           // colorFalta, igual que en el Cuadre, para que no se contradigan
            kf.style.color = cuadra ? 'var(--green)'
                           : prov   ? 'var(--silver)'
-                          : gp>0   ? 'var(--green)'
                                    : colorFalta(+gp);
            set('k_falta_s', (cuadra?'✓ cuadra':(prov?'provisional':(gp<0?'falta':'sobra')))
              + ' · ' + (prov ? 'cartola hasta '+fechaCorta(E.banco_hasta)
