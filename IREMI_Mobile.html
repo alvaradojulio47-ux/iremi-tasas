@@ -2720,7 +2720,16 @@ async function cargarInicioDia(){
            set('k_capt',$clp((+R.banco_hay||0)+uc)); set('k_capt_s','banco '+$clp(R.banco_hay)+' ('+fechaCorta(E.banco_hasta)+') + '+num(R.usdt_hay)+' USDT '+$clp(uc)+((+R.tl_pendiente)>0?' · incluye '+$clp(R.tl_pendiente)+' de TL pendiente':'')); }
          else { const c=ultimo(r=>r.banco_real!=null&&r.usdt_real!=null); set('k_capt',c?$clp(+c.banco_real+c.usdt_real*c.costo_usdt):'—'); set('k_capt_s',c?'banco '+$clp(c.banco_real)+' ('+fechaCorta(c.dia)+') + USDT':'sube la cartola'); }
          if(gp==null){ kf.textContent='—'; set('k_falta_s',E&&E.sin_banco?'sube la cartola de este mes':(E&&E.parcial?'sube la cartola para calcular':'faltan saldos del robot')); }
-         else { kf.textContent=conSigno(+gp); kf.style.color=colorFalta(+gp); set('k_falta_s',(Math.abs(gp)<50000?'✓ cuadra':(gp<0?'falta':'sobra'))+' · hasta '+fechaCorta(E.banco_hasta<hoy?E.banco_hasta:hoy)); }
+         else { // v8.7 · un número provisional no se pinta como alerta
+           const cuadra=Math.abs(gp)<50000, prov=!!(E&&E.parcial);
+           kf.textContent=conSigno(+gp);
+           kf.style.color = cuadra ? 'var(--green)'
+                          : prov   ? 'var(--silver)'
+                          : gp>0   ? 'var(--green)'
+                                   : colorFalta(+gp);
+           set('k_falta_s', (cuadra?'✓ cuadra':(prov?'provisional':(gp<0?'falta':'sobra')))
+             + ' · ' + (prov ? 'cartola hasta '+fechaCorta(E.banco_hasta)
+                                : 'al '+fechaCorta(E.banco_hasta<hoy?E.banco_hasta:hoy))); }
     }catch(e){ const m=motivoErr(e); set('k_falta','—'); set('k_falta_s',/estado_caja/.test(m)&&/404|does not exist|no existe/i.test(m)?'falta IREMI_etapa8.sql':m); set('k_capt','—'); set('k_capt_s',m); }
   }catch(e){ const m=motivoErr(e); set('k_util','—'); set('k_util_s',/v_diario/.test(m)&&/404|does not exist|no existe/i.test(m)?'falta IREMI_etapa7.sql':m); set('k_gas','—'); set('k_gas_s',m); }
   activarAccesos();
