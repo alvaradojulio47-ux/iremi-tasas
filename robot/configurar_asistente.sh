@@ -18,8 +18,15 @@ HB=$(command -v hermes || echo $HOME/.local/bin/hermes)
 [ -f "$M/iremi_mcp.py" ] || { echo "No encuentro $M/iremi_mcp.py (lo deja la parte 1)."; exit 1; }
 
 mkdir -p ~/.hermes
+# La personalidad y el contexto van juntos en un solo archivo: Hermes solo lee SOUL.md
 cp $M/SOUL.md ~/.hermes/SOUL.md
-echo "✅ Personalidad IREMI instalada en ~/.hermes/SOUL.md"
+if [ -f "$M/CONTEXTO_IREMI.md" ]; then
+  printf '\n\n' >> ~/.hermes/SOUL.md
+  cat $M/CONTEXTO_IREMI.md >> ~/.hermes/SOUL.md
+  echo "✅ Personalidad + contexto IREMI instalados en ~/.hermes/SOUL.md"
+else
+  echo "✅ Personalidad IREMI instalada en ~/.hermes/SOUL.md (sin CONTEXTO_IREMI.md)"
+fi
 
 read -p "Tu número de usuario de Telegram (el que puede hablarle) [1052061514]: " TGU
 TGU=${TGU:-1052061514}
