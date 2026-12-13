@@ -1786,14 +1786,27 @@ function recalc(){
 const BG_IDS=[10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,
               30,31,32,33,34,35,36,37,38,39,40,41,42,43,44];
 let bgIdx=Math.floor(Date.now()/86400000)%BG_IDS.length;
+// v9.5 · El fondo se dibuja acá mismo, sin pedirle nada a internet.
+// Antes venía de picsum.photos: fotos al azar de un banco público, que además
+// dejaban el flyer sin fondo si el servicio no respondía.
+// La semilla mueve el ángulo del haz dorado, dónde cae el resplandor y dónde
+// el azul. Cada día sale distinto, siempre con los colores de IREMI.
 function loadBg(id){
-  const url='https://picsum.photos/seed/'+id+'/900/1200';
   const bg=document.getElementById('flyer_bg');
   if(!bg)return;
-  const img=new Image();
-  img.onload=()=>{bg.style.backgroundImage='url('+url+')';bg.style.backgroundSize='cover';};
-  img.onerror=()=>{bg.style.background='linear-gradient(135deg,#0a1628,#1a3a6a)';};
-  img.src=url;
+  const r=n=>{const x=Math.sin(id*97.13+n*31.7)*10000;return x-Math.floor(x);};
+  const ray=Math.round( 92+r(1)*96);                 // inclinación del haz
+  const gx =Math.round(  6+r(2)*88), gy=Math.round(  2+r(3)*40);  // resplandor dorado
+  const op =(0.30+r(4)*0.26).toFixed(3);             // fuerza del haz
+  const an =Math.round(  6+r(7)*10);                 // ancho del haz
+  const bx =Math.round( 10+r(5)*80), by=Math.round( 55+r(6)*45);  // masa azul
+  const go =(0.30+r(8)*0.22).toFixed(3);             // fuerza del resplandor
+  bg.style.backgroundImage=
+    'linear-gradient('+ray+'deg,transparent '+(50-an)+'%,rgba(245,197,24,'+op+') 50%,transparent '+(50+an)+'%),'+
+    'radial-gradient(110% 80% at '+gx+'% '+gy+'%, rgba(245,197,24,'+go+'), transparent 56%),'+
+    'radial-gradient(95% 70% at '+bx+'% '+by+'%, rgba(0,80,220,.62), transparent 60%),'+
+    'linear-gradient(152deg,#0a1628 0%,#0d2347 48%,#060e1a 100%)';
+  bg.style.backgroundSize='cover';
 }
 
 function markManual(srcId){
