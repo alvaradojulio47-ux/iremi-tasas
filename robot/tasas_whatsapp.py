@@ -85,7 +85,12 @@ def armar(mercado, margenes, ultimo=None, publicada=None, resumen=None, ahora=No
     if mercado.get('VES'):
         L.append(f"🇻🇪 USDT/VES: {mercado['VES']:,.2f} Bs{flecha(mercado['VES'], (ultimo or {}).get('ves'))}".replace(',', 'X').replace('.', ',').replace('X', '.'))
     if publicada:
-        L.append(f"📌 Última tasa VES publicada: {publicada['valor']} ({publicada['fecha']})")
+        # v9.3: los tres tramos, si están cargados. Si falta alguno, no se inventa.
+        tramos = ' · '.join(x for x in [
+            f"normal {publicada['valor']}" if publicada.get('valor') else None,
+            f"plus {publicada['plus']}" if publicada.get('plus') else None,
+            f"pref. plus {publicada['pref']}" if publicada.get('pref') else None] if x)
+        L.append(f"📌 Última tasa VES publicada ({publicada['fecha']}): {tramos}")
     if capital and capital.get('cuentas'):
         tot = sum(capital['cuentas'].values())
         det = ' · '.join(f"{k} {v:,.2f}" for k, v in capital['cuentas'].items())
@@ -141,9 +146,21 @@ def main():
         pass
     publicada = None
     try:
-        t = R.sb('GET', 'tasas_diarias', params='select=fecha,ves&ves=not.is.null&order=fecha.desc&limit=1') or []
+        t = R.sb('GET', 'tasas_diarias',
+                 params='select=fecha,ves,ves_pref,ves_pref2&ves=not.is.null&order=fecha.desc&limit=1') or []
         if t:
-            v = float(t[0]['ves']); publicada = {'valor': round(v * 1000) if v < 5 else round(v), 'fecha': t[0]['fecha'][8:10] + '/' + t[0]['fecha'][5:7]}
+            # v9.3: tres tramos. En la base la tasa viene en Bs por 1 CLP (0,976);
+            # en el mensaje se muestra por cada 1.000 CLP (976), como en el flyer.
+            def _mil(x):
+                try:
+                    v = float(x)
+                except (TypeError, ValueError):
+                    return None
+                return round(v * 1000) if v < 5 else round(v)
+            publicada = {'valor': _mil(t[0]['ves']),
+                         'plus': _mil(t[0].get('ves_pref')),
+                         'pref': _mil(t[0].get('ves_pref2')),
+                         'fecha': t[0]['fecha'][8:10] + '/' + t[0]['fecha'][5:7]}
     except Exception:
         pass
     resumen = None
