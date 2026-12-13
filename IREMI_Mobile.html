@@ -1844,7 +1844,7 @@ let bgIdx=Math.floor(Date.now()/86400000)%BG_IDS.length;
 // Si una pieza falta, se quita sola y el flyer igual sale.
 const TEMPORADAS=[
   { id:'navidad', lista:true, carpeta:'flyer/navidad/',
-    desde:[12,1], hasta:[12,30],
+    desde:[12,1], hasta:[12,30], logo:'logo.webp',
     msg:'Que la alegría, la paz y el amor de la Navidad<br>lleguen a cada hogar, sin importar la distancia.',
     atras:[
       {src:'flyer/bokeh_hd.webp',        css:'left:0;top:0;width:100%;opacity:.9', mueve:true},
@@ -1857,9 +1857,20 @@ const TEMPORADAS=[
     ],
     adelante:[ {src:'07_nieve.webp', css:'left:0;top:95%;width:100%'} ] },
 
-  // Pendientes: faltan las piezas. Al dejarlas en su carpeta, lista:true.
-  { id:'ano_nuevo', lista:false, carpeta:'flyer/ano_nuevo/',
-    desde:[12,31], hasta:[1,4], msg:'', atras:[], adelante:[] },
+  { id:'ano_nuevo', lista:true, carpeta:'flyer/ano_nuevo/',
+    desde:[12,31], hasta:[1,4],
+    msg:'Que el 2027 traiga salud, unión y prosperidad.<br>Y que ninguna distancia separe a tu familia.',
+    atras:[
+      {src:'flyer/bokeh_hd.webp', css:'left:0;top:0;width:100%;opacity:.9', mueve:true},
+      {src:'03_vertical.webp',    css:'left:-8%;top:25%;width:84%'},
+      {src:'05_bajo.webp',        css:'left:57%;top:80.5%;width:51%'},
+      {src:'04_medio.webp',       css:'left:66%;top:41%;width:48%'},
+      {src:'02_colgante.webp',    css:'left:80.9%;top:16%;width:24.2%'},
+      {src:'06_franja.webp',      css:'left:0;top:93%;width:100%'},
+      {src:'01_cenefa.webp',      css:'left:-5%;top:-1.5%;width:110%'},
+      {src:'07_titulo.webp',      css:'left:18%;top:14%;width:64%'}
+    ],
+    adelante:[] },
   { id:'reyes', lista:false, carpeta:'flyer/reyes/',
     desde:[1,5], hasta:[1,8], msg:'', atras:[], adelante:[] }
 ];
@@ -1880,7 +1891,8 @@ function temporadaActual(f){
 function pintarTemporada(forzar){
   const back=document.getElementById('flyer_deco'),
         fron=document.getElementById('flyer_deco2'),
-        msg =document.getElementById('f_msg');
+        msg =document.getElementById('f_msg'),
+        lg  =document.querySelector('#flyer .f_logo');
   if(!back||!fron) return;
   const t = forzar===undefined ? temporadaActual()
           : (forzar==='base' ? null : (TEMPORADAS.find(x=>x.id===forzar)||null));
@@ -1898,6 +1910,8 @@ function pintarTemporada(forzar){
   pintar(back, t&&t.atras);
   pintar(fron, t&&t.adelante);
   if(msg) msg.innerHTML = (t&&t.msg)||'';
+  // el logo de la temporada; si no trae, el de siempre
+  if(lg) lg.src = (t&&t.logo) ? (t.carpeta+t.logo) : 'flyer/logo_full.webp';
   _temporada = t ? t.id : 'base';
 }
 
