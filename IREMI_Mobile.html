@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="IREMI">
 <title>IREMI Remesas</title>
-<meta name="version" content="10.4">
+<meta name="version" content="10.6">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@400;500;600&family=Great+Vibes&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -96,8 +96,12 @@ html,body{height:100%;background:var(--dark);color:var(--white);font-family:'Bar
 @media(min-width:900px){
   .pg.on{display:grid}
   /* TASAS: panel izq + flyer der */
+  /* El flyer es lo unico de esta pantalla: una sola columna centrada.
+     Antes era 420px 1fr y el flyer quedaba chico a la izquierda con
+     todo el ancho de la derecha vacio. */
   #pg_tasas.on{
-    grid-template-columns:420px 1fr;
+    grid-template-columns:1fr;
+    justify-items:center;
     gap:0;align-items:start;
     min-height:calc(100vh - 94px);
   }
@@ -934,7 +938,7 @@ document.addEventListener('DOMContentLoaded',aplicarTema);
 <div class="pg" id="pg_tasas" style="padding-bottom:140px">
 
   <!-- Flyer centered -->
-  <div style="max-width:600px;margin:0 auto">
+  <div style="width:100%;max-width:440px;margin:0 auto">
   <div class="fw" id="flyer">
       <img class="pc_foto" id="pc_foto" src="" alt="">
       <div class="fbg" id="flyer_bg"></div>
