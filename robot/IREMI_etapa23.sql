@@ -44,6 +44,38 @@ insert into robot_config (clave, valor, descripcion) values
 on conflict (clave) do nothing;
 
 -- ---------------------------------------------------------------------------
+-- 2b. Margen por moneda
+-- ---------------------------------------------------------------------------
+--   Hasta hoy el margen era UN solo número para todas las monedas: el mismo 6%
+--   para Venezuela, Colombia, Perú y el euro. Eso impedía, por ejemplo, subir
+--   solo el euro.
+--
+--   Ahora cada moneda puede tener el suyo. La que no tenga uno propio sigue
+--   usando el margen general que escribes en la pantalla de tasas.
+--
+--   El euro arranca en 11% por una razón concreta: su libro P2P tiene 4,23% de
+--   dispersión entre el mejor aviso y el centro, y la app venía fijando contra
+--   el mejor. Al medirlo contra el centro, el margen real del euro era 2,6%
+--   y no el 6,5% que mostraba. En noviembre dejó 0,33%.
+--
+--   Para cambiar cualquiera: app → Más → Robot.
+--   Para que una moneda vuelva al margen general, borra su valor.
+
+insert into robot_config (clave, valor, descripcion) values
+  ('margen_eur', '11',
+   'Margen propio del euro, en %. Su libro P2P es el más disperso de todos.')
+on conflict (clave) do nothing;
+
+-- Las demás quedan comentadas: existen como ejemplo de qué escribir el día que
+-- quieras separar otra moneda. Descoméntalas solo si vas a usarlas.
+--
+-- insert into robot_config (clave, valor, descripcion) values
+--   ('margen_cop', '3',   'Margen propio de Colombia, en %'),
+--   ('margen_pen', '3',   'Margen propio de Perú, en %'),
+--   ('margen_ves', '6',   'Margen propio de Venezuela, en %')
+-- on conflict (clave) do nothing;
+
+-- ---------------------------------------------------------------------------
 -- 3. El control: ventas que no recibieron su tramo
 -- ---------------------------------------------------------------------------
 create or replace view v_tramo_no_aplicado
@@ -102,8 +134,9 @@ comment on view v_tramo_no_aplicado is
 -- ---------------------------------------------------------------------------
 -- COMPROBACIÓN
 -- ---------------------------------------------------------------------------
--- a) Los tres parámetros quedaron cargados:
+-- Deberían quedar cuatro parámetros nuevos: los tres tramos y el margen del euro.
 select clave, valor, descripcion
   from robot_config
- where clave in ('tramo_plus_desde', 'tramo_pref_desde', 'tramo_salto')
+ where clave like 'tramo_%'
+    or clave like 'margen_%'
  order by clave;
