@@ -1868,21 +1868,42 @@ const TEMPORADAS=[
       {src:'02_colgante.webp',    css:'left:80.9%;top:16%;width:24.2%'},
       {src:'06_franja.webp',      css:'left:0;top:93%;width:100%'},
       {src:'01_cenefa.webp',      css:'left:-5%;top:-1.5%;width:110%'},
-      {src:'07_titulo.webp',      css:'left:18%;top:14%;width:64%'}
+      {src:'07_titulo.webp',      css:'left:22.5%;top:14.8%;width:55%'}
     ],
     adelante:[] },
   { id:'reyes', lista:true, carpeta:'flyer/reyes/',
     desde:[1,5], hasta:[1,8],
-    msg:'Que la magia de Reyes ilumine cada hogar.<br>Y la ilusión una a todas las familias.',
+    // El titulo de reyes es de dos lineas y llena su caja entera, al reves
+    // que los de una linea, que traen aire arriba y abajo. Ocupa la banda
+    // del mensaje, asi que el mensaje se apaga: el titulo ya lo dice.
+    msg:'',
+    css:'#flyer .f_msg{display:none}',
     atras:[
       {src:'flyer/bokeh_hd.webp', css:'left:0;top:0;width:100%;opacity:.7', mueve:true},
       {src:'03_vertical.webp',    css:'left:-8%;top:25%;width:84%'},
       {src:'05_bajo.webp',        css:'left:57%;top:80.5%;width:51%'},
       {src:'04_medio.webp',       css:'left:66%;top:41%;width:48%'},
-      {src:'02_colgante.webp',    css:'left:80.9%;top:16%;width:24.2%'},
+      {src:'06_franja.webp',      css:'left:0;top:93%;width:100%'},
+      {src:'01_cenefa.webp',      css:'left:-5%;top:-5%;width:110%'},
+      {src:'07_titulo.webp',      css:'left:21%;top:16.6%;width:58%'}
+    ],
+    adelante:[] },
+
+  // Identidad permanente. Calza todo el año, pero va al final: solo sale
+  // cuando ninguna temporada de arriba corresponde.
+  { id:'c2027', lista:true, carpeta:'flyer/c2027/',
+    desde:[1,1], hasta:[12,31],
+    msg:'Seguimos acercando familias, estés donde estés.<br>Tu confianza nos impulsa a mejorar cada día.',
+    atras:[
+      {src:'flyer/bokeh_hd.webp', css:'left:0;top:0;width:100%;opacity:.35', mueve:true},
+      {src:'03_vertical.webp',    css:'left:-8%;top:25%;width:84%'},
+      // 05_bajo lleva las banderas de Chile y Venezuela: se omite,
+      // porque el panel de tasas ya las muestra y se duplicaban.
+      {src:'04_medio.webp',       css:'left:66%;top:41%;width:48%'},
+      {src:'02_colgante.webp',    css:'left:80.9%;top:4%;width:24.2%'},
       {src:'06_franja.webp',      css:'left:0;top:93%;width:100%'},
       {src:'01_cenefa.webp',      css:'left:-5%;top:-1.5%;width:110%'},
-      {src:'07_titulo.webp',      css:'left:18%;top:14%;width:64%'}
+      {src:'07_titulo.webp',      css:'left:22.5%;top:15%;width:55%'}
     ],
     adelante:[] }
 ];
@@ -1922,6 +1943,10 @@ function pintarTemporada(forzar){
   pintar(back, t&&t.atras);
   pintar(fron, t&&t.adelante);
   if(msg) msg.innerHTML = (t&&t.msg)||'';
+  // cada temporada puede ajustar su propio espacio sin tocar a las demas
+  let hoja=document.getElementById('f_temp_css');
+  if(!hoja){ hoja=document.createElement('style'); hoja.id='f_temp_css'; document.head.appendChild(hoja); }
+  hoja.textContent=(t&&t.css)||'';
   // el logo de la temporada; si no trae, el de siempre
   if(lg) lg.src = (t&&t.logo) ? (t.carpeta+t.logo) : 'flyer/logo_full.webp';
   _temporada = t ? t.id : 'base';
