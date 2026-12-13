@@ -249,10 +249,13 @@ html,body{height:100%;background:var(--dark);color:var(--white);font-family:'Bar
    panel marino con las tasas en píldoras doradas y fila de sellos.
    Se activa con la clase .piel-clara, que pone pintarTemporada().
    Los elementos .pc_* solo existen en esta piel.               */
-.pc_hero,.pc_rb,.pc_sellos,.pc_eslo,.pc_tdd{display:none}
+.pc_hero,.pc_rb,.pc_sellos,.pc_eslo,.pc_tdd,.pc_foto{display:none}
 
 .piel-clara{background:#fff}
-.piel-clara .fbg{background:linear-gradient(135deg,#FFFFFF 0%,#F4F7FB 45%,#DCE6F1 75%,#FFFFFF 100%)}
+/* La foto de fondo va DEBAJO del velo claro. En 9:16, porque html2canvas
+   ignora object-fit y una proporcion distinta sale estirada. */
+.piel-clara .pc_foto{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.piel-clara .fbg{z-index:1}
 
 /* ciudades, ruta y banderas */
 .piel-clara .pc_hero{display:block;position:absolute;left:0;top:13.5%;width:100%;z-index:1}
@@ -933,6 +936,7 @@ document.addEventListener('DOMContentLoaded',aplicarTema);
   <!-- Flyer centered -->
   <div style="max-width:600px;margin:0 auto">
   <div class="fw" id="flyer">
+      <img class="pc_foto" id="pc_foto" src="" alt="">
       <div class="fbg" id="flyer_bg"></div>
       <!-- adornos de temporada: los inyecta pintarTemporada() -->
       <div class="fdeco"  id="flyer_deco"></div>
@@ -2116,8 +2120,14 @@ function loadBg(id){
     }
     bandas+=')';
     const med=Math.round(40+r(4)*14);           // donde esta el gris medio
-    bg.style.background=bandas+',linear-gradient(135deg,#FFFFFF 0%,#F4F7FB '
-      +med+'%,#DCE6F1 '+(med+30)+'%,#FFFFFF 100%)';
+    // una foto distinta cada dia, de 1 a 7
+    const foto=document.getElementById('pc_foto');
+    if(foto) foto.src='flyer/claro/fondo/f'+(Math.abs(id)%7+1)+'.webp';
+    // el velo deja ver la foto sin comerse la legibilidad del texto
+    const v=(0.62+r(5)*0.09).toFixed(2);
+    bg.style.background=bandas
+      +',linear-gradient(135deg,rgba(255,255,255,'+v+') 0%,rgba(244,247,251,'+v+') '
+      +med+'%,rgba(220,230,241,'+v+') '+(med+30)+'%,rgba(255,255,255,'+v+') 100%)';
     return;
   }
   const banda=(7+r(1)*15).toFixed(1);        // altura del resplandor cálido
