@@ -1893,6 +1893,13 @@ const TEMPORADAS=[
   // cuando ninguna temporada de arriba corresponde.
   { id:'c2027', lista:true, carpeta:'flyer/c2027/',
     desde:[1,1], hasta:[12,31],
+    // La cordillera de la cenefa cae justo detras del logo y le competia
+    // las letras. El titulo si la aguanta: es grande y tiene contorno.
+    // Asi que en esta temporada el titulo va arriba y el logo debajo,
+    // sobre el azul limpio.
+    css:'#flyer .f_logo{top:12.3%}'
+      + '#flyer .f_fecha{top:14.7%}'
+      + '#flyer .f_msg{top:24.9%;font-size:2.3cqw}',
     msg:'Seguimos acercando familias, estés donde estés.<br>Tu confianza nos impulsa a mejorar cada día.',
     atras:[
       {src:'flyer/bokeh_hd.webp', css:'left:0;top:0;width:100%;opacity:.35', mueve:true},
@@ -1903,7 +1910,7 @@ const TEMPORADAS=[
       {src:'02_colgante.webp',    css:'left:80.9%;top:4%;width:24.2%'},
       {src:'06_franja.webp',      css:'left:0;top:93%;width:100%'},
       {src:'01_cenefa.webp',      css:'left:-5%;top:-1.5%;width:110%'},
-      {src:'07_titulo.webp',      css:'left:22.5%;top:15%;width:55%'}
+      {src:'07_titulo.webp',      css:'left:22.5%;top:2.8%;width:55%'}
     ],
     adelante:[] }
 ];
