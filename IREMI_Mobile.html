@@ -154,10 +154,13 @@ html,body{height:100%;background:var(--dark);color:var(--white);font-family:'Bar
 .hl{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--tx);text-align:center;margin-bottom:3px}
 .hrates{display:flex;align-items:stretch}
 .hc{flex:1;display:flex;flex-direction:column;align-items:center;padding:3px 5px}
-.hn{font-size:50px;font-weight:900;color:var(--gold);line-height:1}
-.hn2{font-size:44px;font-weight:900;color:var(--tx);line-height:1}
+/* v9.3 · tres tramos en el flyer: los números bajan de tamaño para que quepan */
+.hn{font-size:40px;font-weight:900;color:var(--gold);line-height:1}
+.hn2{font-size:31px;font-weight:900;color:var(--tx);line-height:1}
 .hlb{font-size:7px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--silver);text-align:center;margin-top:2px}
-.hm{font-size:7px;color:rgba(245,197,24,.6);text-transform:uppercase;margin-top:1px}
+/* v9.3 · margin-top:auto deja los tres "desde $X" alineados abajo, aunque los
+   números de cada tramo tengan distinto tamaño */
+.hm{font-size:7px;color:rgba(245,197,24,.6);text-transform:uppercase;margin-top:auto;padding-top:2px}
 .hdiv{width:1px;background:linear-gradient(180deg,transparent,var(--gold),transparent);margin:3px 0;flex-shrink:0}
 
 /* Grid */
@@ -745,6 +748,7 @@ document.addEventListener('DOMContentLoaded',aplicarTema);
     <button type="button" class="btn b-gray" style="width:100%;margin-top:8px" onclick="salir()">Cerrar sesión</button></div>
   <div class="section">Gestión</div>
   <button type="button" class="masbtn" onclick="irDia()">📈 Día a día <small>Utilidad acumulada, capital y si falta plata (Binance vs banco)</small></button>
+  <button type="button" class="masbtn" onclick="verTramos()">◆ Tramos no aplicados <small>Ventas grandes que recibieron menos tasa de la que les tocaba</small></button>
   <button type="button" class="masbtn" onclick="irConc('pg_conc')">📒 Libro de conciliación <small>Transacción por transacción: cada depósito del banco con su cambio en Binance, tasa, ganancia y acumulado</small></button>
   <button type="button" class="masbtn" onclick="showPg('pg_cuadre','nb_mas');cargarCuadre()">⚖️ Cuadre de caja <small>Libro vs. saldo real en Binance</small></button>
   <button type="button" class="masbtn" onclick="showPg('pg_hist','nb_mas');cargarHist()">📜 Historial de operaciones <small>Cada cambio y compra desde ago-2025, con filtros y buscador</small></button>
@@ -793,15 +797,21 @@ document.addEventListener('DOMContentLoaded',aplicarTema);
           <div class="hl">CLP → Venezuela</div>
           <div class="hrates">
             <div class="hc">
-              <div class="hlb">Bolívares por<br>CLP 1.000</div>
+              <div class="hlb">Tasa normal<br>Bs por CLP 1.000</div>
               <div class="hn" id="r_ves">646</div>
-              <div class="hm">◆ Mín: $10.000 CLP</div>
+              <div class="hm" id="r_ves_m">◆ desde $10.000</div>
             </div>
             <div class="hdiv"></div>
             <div class="hc">
-              <div class="hlb">+$200k<br>preferencial</div>
+              <div class="hlb">Tasa<br>plus</div>
               <div class="hn2" id="r_ves2">647</div>
-              <div class="hm">&nbsp;</div>
+              <div class="hm" id="r_ves2_m">◆ desde $150.000</div>
+            </div>
+            <div class="hdiv"></div>
+            <div class="hc">
+              <div class="hlb">Preferencial<br>plus</div>
+              <div class="hn2" id="r_ves3">648</div>
+              <div class="hm" id="r_ves3_m">◆ desde $250.000</div>
             </div>
           </div>
         </div>
@@ -1077,6 +1087,14 @@ document.addEventListener('DOMContentLoaded',aplicarTema);
     <div id="ec_lista" style="max-height:60vh;overflow-y:auto;font-size:12px"></div>
   </div>
 </div>
+<!-- v9.3: tramos no aplicados -->
+<div class="modal" id="modal_tr">
+  <div class="mbox"><div class="mtit">◆ Tramos no aplicados <button type="button" class="mcl" onclick="closeModal('modal_tr')">✕</button></div>
+    <div style="font-size:12px;color:var(--silver);margin-bottom:8px;line-height:1.5">Ventas de bolívares que pasaron el monto de un tramo y recibieron una tasa menor a la que les tocaba. La tasa se da en Binance, así que el sistema no puede aplicarla solo: esto es para que lo veas y decidas si corresponde devolver la diferencia.</div>
+    <div id="tr_lista">Cargando...</div>
+  </div>
+</div>
+
 <!-- v6.6: ajuste de caja -->
 <div class="modal" id="modal_aj">
   <div class="mbox"><div class="mtit">✍️ Registrar un ajuste de caja <button type="button" class="mcl" onclick="closeModal('modal_aj')">✕</button></div>
@@ -1617,10 +1635,17 @@ async function fetchAllRates() {
     document.getElementById('rf_dv').value=clpVal; ok++;
   })().catch(()=>{}));
   tareas.push((async()=>{
+    // v9.3 · el euro se fija contra el CENTRO del libro, no contra el segundo aviso.
+    // Su libro es el único disperso de verdad (4,2% entre el mejor y la mediana),
+    // así que tomar los primeros avisos inflaba el margen: publicaba 6,5% y el
+    // margen real era 2,6%. Los demás libros están bajo 0,65% y siguen igual.
     const eurAds=await diagP2PFetch('EUR','SELL',10);
     const eurNorm=eurAds.filter(a=>a.classify!=='promoted');
-    const eurVal=(eurNorm[1]||eurNorm[0])?.price;
-    if(eurVal){setV('i_eur',eurVal,'src_eur','rate-src src-p2p');ok++;}
+    const eurPr=eurNorm.map(a=>+a.price).filter(isFinite).sort((a,b)=>b-a);
+    const eurMed=eurPr.length>=5
+      ? (p=>p.reduce((s,x)=>s+x,0)/p.length)(eurPr.slice(2,8))   // mediana 3–8, igual que el robot
+      : eurPr[Math.floor(eurPr.length/2)];
+    if(isFinite(eurMed)){setV('i_eur',+eurMed.toFixed(5),'src_eur','rate-src src-p2p');ok++;}
   })().catch(()=>{}));
   tareas.push((async()=>{
     const penAds=await diagP2PFetch('PEN','SELL',10);
@@ -1653,6 +1678,46 @@ async function fetchAllRates() {
 }
 
 // ══════════════════════════════════════════════════════════
+//  v9.3 · TRAMOS Y MARGEN POR MONEDA (robot_config)
+//  Los valores viven en la base, no acá. Se cambian en Más → Robot.
+//  Si la consulta falla, se usan estos valores y la app sigue andando.
+// ══════════════════════════════════════════════════════════
+const _CFG={ salto:1, plusDesde:150000, prefDesde:250000, margen:{} };
+// v9.3 · el control: qué ventas grandes no recibieron su tramo
+async function verTramos(){
+  openModal('modal_tr');
+  const box=document.getElementById('tr_lista');
+  box.innerHTML='Buscando...';
+  try{
+    const r=(await sbPost('v_tramo_no_aplicado?select=*&limit=60'))||[];
+    if(!r.length){ box.innerHTML='<div style="font-size:12px;color:var(--green)">✓ Todas las ventas sobre el umbral recibieron la tasa que les correspondía.</div>'; return; }
+    const tot=r.reduce((s,x)=>s+(+x.bs_que_faltaron||0),0);
+    const num=x=>(+x).toLocaleString('es-CL');
+    box.innerHTML='<div style="font-size:12px;margin-bottom:6px">'+r.length+' ventas · faltaron <b>'+num(Math.round(tot))+' Bs</b></div>'+
+      r.map(x=>'<div class="mv">'+
+        '<div class="bk-d">'+esc(x.cliente||'—')+' · '+esc(x.tramo_que_le_tocaba)+'</div>'+
+        '<div class="bk-s">'+x.dia.slice(8)+'/'+x.dia.slice(5,7)+' · pagó '+$clp(x.pago_clp)+
+        ' · recibió <b>'+num(x.tasa_recibida)+'</b> y le tocaba <b>'+num(x.tasa_que_le_tocaba)+'</b>'+
+        ' · faltaron '+num(x.bs_que_faltaron)+' Bs</div></div>').join('');
+  }catch(e){ box.innerHTML='<span style="color:var(--red2)">✗ '+esc(e.message)+(/v_tramo_no_aplicado/.test(e.message)?' · Falta correr IREMI_etapa23.sql':'')+'</span>'; }
+}
+
+async function cargarTramos(){
+  try{
+    const c=(await sbPost('robot_config?select=clave,valor'))||[];
+    const val=k=>{ const r=c.find(x=>x.clave===k); return r?parseFloat(r.valor):NaN; };
+    const s=val('tramo_salto');       if(isFinite(s)&&s>0) _CFG.salto=s;
+    const p=val('tramo_plus_desde');  if(isFinite(p)&&p>0) _CFG.plusDesde=p;
+    const q=val('tramo_pref_desde');  if(isFinite(q)&&q>0) _CFG.prefDesde=q;
+    _CFG.margen={};
+    c.filter(x=>x.clave.startsWith('margen_')).forEach(x=>{
+      const m=parseFloat(x.valor);
+      if(isFinite(m)) _CFG.margen[x.clave.slice(7).toLowerCase()]=m; });
+  }catch(e){ console.warn('tramos: uso los valores por defecto',e); }
+  if(typeof recalc==='function') recalc();
+}
+
+// ══════════════════════════════════════════════════════════
 //  RECALC
 // ══════════════════════════════════════════════════════════
 function recalc(){
@@ -1671,9 +1736,12 @@ function recalc(){
   const ppfee =v('i_ppfee') ||5;
   const margin=v('i_margin')||5.5;
   const f=1-margin/100;
+  // v9.3 · cada moneda puede traer su propio margen desde robot_config
+  // (clave margen_<moneda>). La que no tenga uno usa el general de arriba.
+  const fM=mon=>{ const m=_CFG.margen[mon]; return isFinite(m)?1-m/100:f; };
 
-  const tVES=x=>(x/clp)*f*1000;  // Bs por CLP 1.000
-  const t   =x=>(x/clp)*f;       // tasa directa
+  const tVES=x=>(x/clp)*fM('ves')*1000;        // Bs por CLP 1.000
+  const t   =(x,mon)=>(x/clp)*(mon?fM(mon):f); // tasa directa
 
   const set=(id,val)=>{const el=document.getElementById(id);if(el)el.textContent=val;};
   // v3.0: 3 cifras significativas, siempre redondeando hacia abajo (a favor de IREMI).
@@ -1684,20 +1752,27 @@ function recalc(){
     return (Math.floor(x*f+1e-9)/f).toFixed(d); };
   set('mval',margin.toFixed(1)+'%');
 
+  // v9.3 · tres tramos. El salto y los montos salen de robot_config.
   const vesN=Math.round(tVES(ves));
-  set('r_ves',vesN); set('r_ves2',vesN+1);
+  const sal=_CFG.salto, red=x=>Math.round(x*10)/10;
+  const miles=n=>'$'+Math.round(n).toLocaleString('es-CL');
+  set('r_ves',  vesN);
+  set('r_ves2', red(vesN+sal));
+  set('r_ves3', red(vesN+2*sal));
+  set('r_ves2_m','◆ desde '+miles(_CFG.plusDesde));
+  set('r_ves3_m','◆ desde '+miles(_CFG.prefDesde));
 
-  set('r_cop', fT(t(cop)));
-  set('r_pen', fT(t(pen)));
-  set('r_ars', fT(t(ars)));
-  set('r_eur', fT(t(eur)));
-  set('r_dop', fT(t(dop)));
-  set('r_mxn', fT(t(mxn)));
-  set('r_pab', fT(t(pab)));
-  set('r_bob', fT(t(bob)));
-  set('r_usd', fT(t(usd)));
-  set('r_paypal', fT(t(usd*(1-ppfee/100))));
-  set('r_zelle', fT(t(usd)));
+  set('r_cop', fT(t(cop,'cop')));
+  set('r_pen', fT(t(pen,'pen')));
+  set('r_ars', fT(t(ars,'ars')));
+  set('r_eur', fT(t(eur,'eur')));
+  set('r_dop', fT(t(dop,'dop')));
+  set('r_mxn', fT(t(mxn,'mxn')));
+  set('r_pab', fT(t(pab,'pab')));
+  set('r_bob', fT(t(bob,'bob')));
+  set('r_usd', fT(t(usd,'usd')));
+  set('r_paypal', fT(t(usd*(1-ppfee/100),'paypal')));
+  set('r_zelle', fT(t(usd,'zelle')));
   set('r_usdt', fT(t(usd)));
 
   const now=new Date();
@@ -1749,10 +1824,11 @@ function hoyChile(){ return new Date().toLocaleDateString('en-CA',{timeZone:'Ame
 async function guardarTasaDelDia(){
   const g=id=>{const v=parseFloat((document.getElementById(id)?.textContent||'').replace(',','.'));return isFinite(v)&&v>0?v:null;};
   const n=id=>{const v=parseFloat(document.getElementById(id)?.value);return isFinite(v)?v:null;};
-  const ves=g('r_ves'), ves2=g('r_ves2');
+  const ves=g('r_ves'), ves2=g('r_ves2'), ves3=g('r_ves3');  // v9.3 · tres tramos
   if(!ves){ toast('⚠ No hay tasa VES para guardar'); return false; }
   const ahora=new Date();
   const fila={fecha:hoyChile(), ves:ves/1000, ves_pref:ves2?ves2/1000:null,
+    ves_pref2:ves3?ves3/1000:null,
     cop:g('r_cop'), pen:g('r_pen'), ars:g('r_ars'), eur:g('r_eur'), dop:g('r_dop'), mxn:g('r_mxn'),
     pab:g('r_pab'), bob:g('r_bob'), ecu:g('r_usd'), paypal:g('r_paypal'), zelle:g('r_zelle'), usdt:g('r_usdt'),
     hora:ahora.toLocaleTimeString('es-CL',{timeZone:'America/Santiago',hour:'2-digit',minute:'2-digit',hour12:false}),
@@ -2360,7 +2436,7 @@ async function cargarConc(){
     const w0=sumarDias(d0,-10), w1=sumarDias(d1,10);
     const [BW,TW,OW,SW,TC]=await Promise.all([
       sbPost('banco_movimientos?select=id,fecha,cartola,n_operacion,descripcion,abono,cargo,saldo,categoria,nota,orden_binance,tl_ref,tl_grupo&fecha=gte.'+w0+'&fecha=lte.'+w1+'&order=fecha.asc,id.asc&limit=5000'),
-      sbPost('tasas_diarias?select=fecha,ves,ves_pref,cop,pen,ars,eur,dop,mxn,bob,zelle,usdt,hora,fuente&fecha=gte.'+sumarDias(w0,-3)+'&fecha=lte.'+w1+'&order=fecha.asc'),
+      sbPost('tasas_diarias?select=fecha,ves,ves_pref,ves_pref2,cop,pen,ars,eur,dop,mxn,bob,zelle,usdt,hora,fuente&fecha=gte.'+sumarDias(w0,-3)+'&fecha=lte.'+w1+'&order=fecha.asc'),
       sbPost('v_ordenes?select=order_number,cuenta,tipo,fiat,monto_fiat,precio,usdt,comision,creado,clp,clp_manual,clp_final,tasa_usada,metodo_clp,revision,contraparte,costo_usdt,nota&estado=eq.COMPLETED&creado=gte.'+tz(w0)+'&creado=lt.'+tz(sumarDias(w1,1))+'&order=creado.asc&limit=5000'),
       sbPost('robot_saldos?select=cuenta,total,fecha&fecha=lt.'+tz(d0)+'&order=fecha.desc&limit=12'),
       sbPost('tl_cierre_ordenes?select=order_number,tl_grupo').catch(()=>[])]);
@@ -2465,7 +2541,10 @@ function pintarConc(){
 let _ccSel={dep:null,ords:[],pagos:[],ents:[]};
 const FIAT_COL_APP={VES:'ves',COP:'cop',PEN:'pen',ARS:'ars',EUR:'eur',DOP:'dop',MXN:'mxn',BOB:'bob',USD:'zelle'};
 function tasaIremi(dia,fiat){ const t=_cc.tasas&&_cc.tasas[dia]; if(!t) return null; const col=FIAT_COL_APP[fiat]; if(!col) return null;
-  return {base:+t[col]||null,pref:fiat==='VES'?(+t.ves_pref||null):null}; }
+  // v9.3 · pref2 = tasa preferencial plus (tercer tramo). Solo existe para VES.
+  return {base:+t[col]||null,
+          pref: fiat==='VES'?(+t.ves_pref ||null):null,
+          pref2:fiat==='VES'?(+t.ves_pref2||null):null}; }
 // Cómo se muestra la tasa: VES y COP como "moneda por peso" (Bs por $1.000 / COP por $1); el resto como "pesos por unidad" ($ por 1 USD, 1 EUR, 1 PEN, 1 MXN)
 function tasaFmt(fiat,r){ if(!r) return '—'; if(fiat==='VES') return String(Math.round(r*1000)); if(fiat==='COP') return (+r).toFixed(2); return '$'+Math.round(1/r); }
 function tasaIremiTxt(dia,fiat){ if(fiat==='CLP'){ const u=_cc.tasas&&_cc.tasas[dia]&&+_cc.tasas[dia].usdt; return u?'USDT $'+num(u):'<span style="color:var(--mute)">venta en pesos</span>'; }
@@ -3418,6 +3497,7 @@ async function iniciarApp(){
   await aplicarPermisos();
   if(puede('inicio')){ showPg('pg_inicio','nb_i'); cargarInicio(); }
   else { const p=PERMISOS.find(x=>puede(x[0])&&PERM_UI[x[0]]); if(p) PERM_UI[p[0]].abrir(); }
+  cargarTramos();   // v9.3 · tramos y margen por moneda, antes de calcular nada
   if(puede('tasas')) setTimeout(fetchAllRates,800);
 }
 (async()=>{ if(await volverDesdeCorreo()) return; if(await tokenValido()) iniciarApp(); else mostrarLogin(); })();
